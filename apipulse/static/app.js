@@ -1,6 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 let busy = false;
+// Only the most recent poll may update the dashboard; manual actions invalidate in-flight polls.
+let pollGeneration = 0;
 function fmt(value, suffix = "") { return value === null || value === undefined ? "—" : value + suffix; }
 function date(value) { return value ? new Date(value).toLocaleString() : "—"; }
 function add(parent, tag, value, cls) {
@@ -54,7 +56,12 @@ function render(data) {
         add(tr,"td",date(incident.opened_at)); add(tr,"td",date(incident.resolved_at)); add(tr,"td",incident.cause);
     }
 }
-function setBusy(value) { busy=value; $("refresh").disabled=value; document.querySelectorAll(".fixture-btn").forEach(b => b.disabled=value); }
+function setBusy(value) {
+    if (value) pollGeneration++;
+    busy=value;
+    $("refresh").disabled=value;
+    document.querySelectorAll(".fixture-btn").forEach(b => b.disabled=value);
+}
 async function runChecks() {
     if (busy) return;
     setBusy(true); feedback("Checking local services…");
@@ -72,8 +79,13 @@ async function changeFixture(id, state) {
 }
 async function load() {
     if (busy) return;
-    try { const data=await request("/api/dashboard"); if (!busy) render(data); }
-    catch(e) { if (!busy) feedback("Could not load dashboard. "+e.message,true); }
+    const generation = ++pollGeneration;
+    try {
+        const data=await request("/api/dashboard");
+        if (!busy && generation === pollGeneration) render(data);
+    } catch(e) {
+        if (!busy && generation === pollGeneration) feedback("Could not load dashboard. "+e.message,true);
+    }
 }
 $("refresh").addEventListener("click",runChecks);
 load(); setInterval(load,5000);

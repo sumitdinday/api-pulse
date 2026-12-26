@@ -61,9 +61,10 @@ Browser UI ──fetch JSON──> FastAPI dashboard/control endpoints
 ```sh
 python -m unittest discover -s tests -v
 node --check apipulse/static/app.js
+node --test tests/test_dashboard_polling.js
 ```
 
-The test suite covers initial unknown state, metrics, rolling window, persistence, fixture state transitions, invalid input, repeated failure incident deduplication, recovery and recurrence, exact target allowlist, probe exception classification, static routes, and a live Uvicorn subprocess exercising the scheduler against actual HTTP responses and incident recovery.
+The test suite covers initial unknown state, metrics, rolling window, persistence, fixture state transitions, invalid input, repeated failure incident deduplication, recovery and recurrence, exact target allowlist, probe exception classification, static routes, and a live Uvicorn subprocess exercising the scheduler against actual HTTP responses and incident recovery. Deterministic JavaScript tests verify that an obsolete polling response or error cannot overwrite a newer dashboard result.
 
 ## Scope and limitations
 
